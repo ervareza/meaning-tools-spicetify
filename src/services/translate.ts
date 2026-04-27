@@ -29,14 +29,33 @@ async function translateChunk(
   // Try direct fetch first
   try {
     const directResp = await fetch(targetUrl);
+
+    // Rate limited — stop immediately, don't try proxy
+    if (directResp.status === 429) {
+      throw new Error("TRANSLATION_LIMIT");
+    }
+
     if (directResp.ok) {
       const data = await directResp.json();
-      if (data.responseData?.translatedText) {
-        return data.responseData.translatedText;
+
+      // Check for MyMemory quota warning in response body
+      const translatedText = data.responseData?.translatedText || "";
+      if (
+        data.responseStatus === 429 ||
+        translatedText.toLowerCase().includes("mymemory warning") ||
+        translatedText.toLowerCase().includes("limit")
+      ) {
+        throw new Error("TRANSLATION_LIMIT");
+      }
+
+      if (translatedText) {
+        return translatedText;
       }
     }
-  } catch {
-    // CORS blocked, use proxy
+  } catch (err: any) {
+    // Re-throw TRANSLATION_LIMIT
+    if (err?.message === "TRANSLATION_LIMIT") throw err;
+    // Otherwise CORS blocked, try proxy
   }
 
   // Proxy fallback
@@ -50,6 +69,10 @@ async function translateChunk(
   }
 
   const resp = await fetch(url);
+
+  if (resp.status === 429 || resp.status === 403) {
+    throw new Error("TRANSLATION_LIMIT");
+  }
 
   if (!resp.ok) {
     throw new Error(`TRANSLATION_HTTP_${resp.status}`);
