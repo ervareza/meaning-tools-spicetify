@@ -1,0 +1,15 @@
+{
+  "name": "meaning-tools",
+  "version": "1.0.0",
+  "description": "Spicetify extension that displays song meanings from Genius",
+  "main": "src/app.tsx",
+  "license": "MIT",
+  "scripts": {
+    "build": "spicetify-creator",
+    "watch": "spicetify-creator --watch"
+  },
+  "devDependencies": {
+    "spicetify-creator": "latest",
+    "@types/react": "^18.2.0"
+  }
+}
